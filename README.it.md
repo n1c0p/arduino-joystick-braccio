@@ -4,7 +4,7 @@
 
 Controllo senza fili di un braccio robotico **Tinkerkit Braccio** con una **joystick shield**, tramite WiFi diretto tra due **Arduino Uno WiFi Rev2**.
 
-### Stato del progetto
+## Stato del progetto
 
 | Parte | Stato |
 |---|---|
@@ -13,13 +13,13 @@ Controllo senza fili di un braccio robotico **Tinkerkit Braccio** con una **joys
 | Angoli dei giunti calcolati dal braccio | funziona (verificato su seriale) |
 | Movimento dei servo | **non ancora provato** |
 
-### Hardware
+## Hardware
 
 - 2 × Arduino Uno WiFi Rev2
 - Funduino JoyStick Shield V1.A (interruttore su **5V**)
 - Tinkerkit Braccio con la sua shield e l'alimentatore 5 V 4 A
 
-### Come funziona
+## Come funziona
 
 La scheda del braccio crea una rete WiFi propria; il joystick si collega a quella, senza router. Il joystick invia il suo stato grezzo via UDP 20 volte al secondo; è il braccio a decidere come muoversi.
 
@@ -34,7 +34,7 @@ Il controllo è **in velocità**: leva e pulsanti dicono quanto veloce si muove 
 | E / F | polso verticale |
 | K (click della leva) | apre/chiude la pinza |
 
-### Struttura
+## Struttura
 
 | File | Contenuto |
 |---|---|
@@ -45,7 +45,7 @@ Il controllo è **in velocità**: leva e pulsanti dicono quanto veloce si muove 
 | `include/secrets.example.h` | modello per nome e password della rete WiFi |
 | `test/test_controllo/` | test della logica di controllo, eseguiti sul PC |
 
-### Preparazione
+## Preparazione
 
 Serve [PlatformIO](https://platformio.org/).
 
@@ -92,7 +92,7 @@ Serve [PlatformIO](https://platformio.org/).
 
       Atteso: una riga `mEDBG CMSIS-DAP` e permessi `crw-rw---- 1 root dialout`.
 
-### Uso
+## Uso
 
 ```bash
 pio run -e joystick -t upload     # carica il firmware joystick
@@ -104,11 +104,11 @@ pio test -e native                # test della logica sul PC
 
 All'accensione la leva del joystick deve essere ferma: il centro viene misurato in quel momento. Il braccio impiega circa 9 secondi a creare la rete.
 
-### Taratura
+## Taratura
 
 In `include/controllo.h`: `VEL_LEVA` e `VEL_PULSANTI` (velocità in gradi al secondo) e `VERSO` (metti `-1` per invertire un giunto). I valori attuali sono stime, da regolare col braccio vero.
 
-### Note sulla Uno WiFi Rev2
+## Note sulla Uno WiFi Rev2
 
 - **Fuse BOOTEND.** PlatformIO non lo scrive per questa scheda, Arduino IDE sì. Senza, lo sketch si blocca al primo interrupt. `platformio.ini` lo imposta a ogni upload con `upload_flags = -Ufuse8:w:0x02:m`.
 - **Seriale a 9600 baud.** A 115200 il ponte USB della scheda corrompe i dati.

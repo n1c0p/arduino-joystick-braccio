@@ -4,7 +4,7 @@
 
 Wireless control of a **Tinkerkit Braccio** robot arm with a **joystick shield**, over a direct WiFi link between two **Arduino Uno WiFi Rev2** boards.
 
-### Project status
+## Project status
 
 | Part | Status |
 |---|---|
@@ -13,13 +13,13 @@ Wireless control of a **Tinkerkit Braccio** robot arm with a **joystick shield**
 | Joint angles computed on the arm side | working (checked on serial output) |
 | Servo movement | **not tested yet** |
 
-### Hardware
+## Hardware
 
 - 2 × Arduino Uno WiFi Rev2
 - Funduino JoyStick Shield V1.A (switch set to **5V**)
 - Tinkerkit Braccio with its own shield and 5 V 4 A power supply
 
-### How it works
+## How it works
 
 The arm board opens its own WiFi network and the joystick joins it, so no router is needed. The joystick sends its raw state over UDP 20 times a second; the arm decides how to move.
 
@@ -34,7 +34,7 @@ Control is **rate based**: the stick and buttons set how fast a joint moves, not
 | E / F | wrist pitch |
 | K (stick click) | opens/closes the gripper |
 
-### Layout
+## Layout
 
 | File | Contents |
 |---|---|
@@ -47,7 +47,7 @@ Control is **rate based**: the stick and buttons set how fast a joint moves, not
 
 Identifiers and comments in the source are in Italian.
 
-### Setup
+## Setup
 
 You need [PlatformIO](https://platformio.org/).
 
@@ -94,7 +94,7 @@ You need [PlatformIO](https://platformio.org/).
 
       Expected: a `mEDBG CMSIS-DAP` line and permissions `crw-rw---- 1 root dialout`.
 
-### Usage
+## Usage
 
 ```bash
 pio run -e joystick -t upload     # flash the joystick firmware
@@ -106,11 +106,11 @@ pio test -e native                # control logic tests on the PC
 
 Keep the stick still at power-up: its centre is measured at that moment. The arm takes about 9 seconds to bring its network up.
 
-### Tuning
+## Tuning
 
 In `include/controllo.h`: `VEL_LEVA` and `VEL_PULSANTI` (speeds in degrees per second) and `VERSO` (set `-1` to reverse a joint). The current values are estimates, to be adjusted on the real arm.
 
-### Uno WiFi Rev2 notes
+## Uno WiFi Rev2 notes
 
 - **BOOTEND fuse.** PlatformIO does not write it for this board, while the Arduino IDE does. Without it the sketch hangs on the first interrupt. `platformio.ini` sets it on every upload with `upload_flags = -Ufuse8:w:0x02:m`.
 - **Serial at 9600 baud.** At 115200 the board's USB bridge corrupts data.
