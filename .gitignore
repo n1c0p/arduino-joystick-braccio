@@ -1,3 +1,4 @@
 .pio/
 .vscode/
 img/
+include/secrets.h
