@@ -55,14 +55,46 @@ Serve [PlatformIO](https://platformio.org/).
 
 1. Copia `include/secrets.example.h` in `include/secrets.h` e scegli nome e password della rete (almeno 8 caratteri). Il file è escluso da git.
 2. In `platformio.ini` sostituisci i numeri di serie in `upload_port` e `monitor_port` con quelli delle tue schede (`pio device list`). Per `upload_port` valgono solo le ultime 12 cifre.
-3. Su Linux il programmatore integrato della scheda richiede una regola udev:
+3. Su Linux, dai al tuo utente l'accesso alla scheda. Va fatto una volta sola per PC.
 
-   ```bash
-   echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="2145", MODE="0660", GROUP="dialout"' | sudo tee /etc/udev/rules.d/99-arduino-medbg.rules
-   sudo udevadm control --reload-rules
-   ```
+   Senza questi passaggi l'upload fallisce con `avrdude: usbdev_open(): cannot open device: Permission denied`: la Uno WiFi Rev2 si programma tramite un programmatore USB integrato (mEDBG, `03eb:2145`) che di default è accessibile solo a root.
 
-   L'utente deve far parte del gruppo `dialout`. Poi scollega e ricollega la scheda.
+   1. Aggiungi il tuo utente al gruppo `dialout`:
+
+      ```bash
+      sudo usermod -aG dialout $USER
+      ```
+
+   2. **Esci dalla sessione e rientra** (o riavvia): il nuovo gruppo vale solo dal login successivo. Poi controlla che `dialout` compaia nell'elenco:
+
+      ```bash
+      groups
+      ```
+
+   3. Crea la regola udev che assegna il programmatore al gruppo `dialout`:
+
+      ```bash
+      sudo tee /etc/udev/rules.d/99-arduino-medbg.rules <<'EOF'
+      SUBSYSTEM=="usb", ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="2145", MODE="0660", GROUP="dialout"
+      EOF
+      ```
+
+   4. Ricarica le regole:
+
+      ```bash
+      sudo udevadm control --reload-rules
+      ```
+
+   5. **Scollega e ricollega il cavo USB** della scheda: la regola si applica solo a un nuovo collegamento.
+
+   6. Verifica: la scheda deve comparire e la porta deve appartenere al gruppo `dialout`.
+
+      ```bash
+      pio device list
+      ls -l /dev/ttyACM*
+      ```
+
+      Atteso: una riga `mEDBG CMSIS-DAP` e permessi `crw-rw---- 1 root dialout`.
 
 ### Uso
 
@@ -141,14 +173,46 @@ You need [PlatformIO](https://platformio.org/).
 
 1. Copy `include/secrets.example.h` to `include/secrets.h` and pick a network name and password (at least 8 characters). The file is ignored by git.
 2. In `platformio.ini`, replace the serial numbers in `upload_port` and `monitor_port` with those of your boards (`pio device list`). `upload_port` takes only the last 12 digits.
-3. On Linux the board's built-in programmer needs a udev rule:
+3. On Linux, give your user access to the board. This is needed once per PC.
 
-   ```bash
-   echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="2145", MODE="0660", GROUP="dialout"' | sudo tee /etc/udev/rules.d/99-arduino-medbg.rules
-   sudo udevadm control --reload-rules
-   ```
+   Without these steps the upload fails with `avrdude: usbdev_open(): cannot open device: Permission denied`: the Uno WiFi Rev2 is flashed through a built-in USB programmer (mEDBG, `03eb:2145`) that only root can access by default.
 
-   Your user must be in the `dialout` group. Then unplug and replug the board.
+   1. Add your user to the `dialout` group:
+
+      ```bash
+      sudo usermod -aG dialout $USER
+      ```
+
+   2. **Log out and back in** (or reboot): the new group only applies from the next login. Then check that `dialout` is listed:
+
+      ```bash
+      groups
+      ```
+
+   3. Create the udev rule that hands the programmer to the `dialout` group:
+
+      ```bash
+      sudo tee /etc/udev/rules.d/99-arduino-medbg.rules <<'EOF'
+      SUBSYSTEM=="usb", ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="2145", MODE="0660", GROUP="dialout"
+      EOF
+      ```
+
+   4. Reload the rules:
+
+      ```bash
+      sudo udevadm control --reload-rules
+      ```
+
+   5. **Unplug and replug the board's USB cable**: the rule only applies to a new connection.
+
+   6. Check: the board must be listed and its port must belong to the `dialout` group.
+
+      ```bash
+      pio device list
+      ls -l /dev/ttyACM*
+      ```
+
+      Expected: a `mEDBG CMSIS-DAP` line and permissions `crw-rw---- 1 root dialout`.
 
 ### Usage
 
