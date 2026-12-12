@@ -34,6 +34,8 @@ Control is **rate based**: the stick and buttons set how fast a joint moves, not
 | E / F | wrist pitch |
 | K held down + stick X | wrist rotation |
 
+K is the stick click. While it is held the base and shoulder stay still, even if the stick tilts. The gripper moves only while B or D is held and stops where you release it.
+
 ## Layout
 
 | File | Contents |
@@ -113,6 +115,8 @@ If the WiFi link drops, both boards recover on their own: the arm recreates its 
 ## Tuning
 
 In `include/controllo.h`: `VEL_LEVA`, `VEL_PULSANTI` and `VEL_PINZA` (speeds in degrees per second) and `VERSO` (set `-1` to reverse a joint). `POSA_LAVORO` is the pose the arm moves to after start-up and `VEL_POSA` the speed it gets there.
+
+Current values: stick and buttons 40 deg/s, gripper 30 deg/s, rise to the work pose 20 deg/s.
 
 ## Uno WiFi Rev2 notes
 

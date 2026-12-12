@@ -34,6 +34,8 @@ Il controllo è **in velocità**: leva e pulsanti dicono quanto veloce si muove 
 | E / F | polso verticale |
 | K tenuto premuto + leva X | rotazione polso |
 
+K è il click della leva. Mentre è premuto base e spalla restano ferme, anche se la leva si inclina. La pinza si muove solo finché tieni premuto B o D e si ferma dove rilasci.
+
 ## Struttura
 
 | File | Contenuto |
@@ -111,6 +113,8 @@ Se il collegamento WiFi cade, le due schede si riprendono da sole: il braccio ri
 ## Taratura
 
 In `include/controllo.h`: `VEL_LEVA`, `VEL_PULSANTI` e `VEL_PINZA` (velocità in gradi al secondo) e `VERSO` (metti `-1` per invertire un giunto). `POSA_LAVORO` è la posa in cui il braccio si porta dopo l'avvio e `VEL_POSA` la velocità con cui ci arriva.
+
+Valori attuali: leva e pulsanti 40 gradi/s, pinza 30 gradi/s, salita alla posa di lavoro 20 gradi/s.
 
 ## Note sulla Uno WiFi Rev2
 
