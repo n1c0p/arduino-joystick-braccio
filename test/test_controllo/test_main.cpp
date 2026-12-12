@@ -38,15 +38,27 @@ void test_pulsanti_opposti_si_annullano() {
   TEST_ASSERT_EQUAL_FLOAT(90, s.angolo[GOMITO]);
 }
 
-void test_pinza_cambia_solo_alla_pressione() {
+void test_pinza_si_muove_poco_alla_volta() {
   StatoBraccio s = statoIniziale();  // parte chiusa
-  aggiorna(s, 0, 0, PULS_K, 0.02f);
-  TEST_ASSERT_EQUAL_FLOAT(LIMITI[PINZA].min, s.angolo[PINZA]);  // aperta
-  aggiorna(s, 0, 0, PULS_K, 0.02f);  // ancora tenuto: non cambia
-  TEST_ASSERT_EQUAL_FLOAT(LIMITI[PINZA].min, s.angolo[PINZA]);
-  aggiorna(s, 0, 0, 0, 0.02f);
-  aggiorna(s, 0, 0, PULS_K, 0.02f);
-  TEST_ASSERT_EQUAL_FLOAT(LIMITI[PINZA].max, s.angolo[PINZA]);  // richiusa
+  aggiorna(s, 0, 0, PULS_D, 0.5f);   // apre per mezzo secondo
+  float aperta = LIMITI[PINZA].avvio - VERSO[PINZA] * VEL_PINZA * 0.5f;
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, aperta, s.angolo[PINZA]);
+  aggiorna(s, 0, 0, 0, 1.0f);  // rilasciato: resta dov'è
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, aperta, s.angolo[PINZA]);
+  aggiorna(s, 0, 0, PULS_B, 0.2f);  // richiude un po'
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, aperta + VERSO[PINZA] * VEL_PINZA * 0.2f, s.angolo[PINZA]);
+  for (int i = 0; i < 500; i++) aggiorna(s, 0, 0, PULS_D, 0.02f);  // tenuto a lungo
+  TEST_ASSERT_EQUAL_FLOAT(LIMITI[PINZA].min, s.angolo[PINZA]);  // si ferma al limite
+}
+
+void test_click_tenuto_sposta_la_leva_sul_polso() {
+  StatoBraccio s = statoIniziale();
+  for (uint8_t i = 0; i < N_GIUNTI; i++) s.angolo[i] = POSA_LAVORO[i];
+  aggiorna(s, 256, 300, PULS_K, 1.0f);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 90 + VERSO[POLSO_ROT] * VEL_LEVA / 2, s.angolo[POLSO_ROT]);
+  TEST_ASSERT_EQUAL_FLOAT(90, s.angolo[BASE]);    // base ferma
+  TEST_ASSERT_EQUAL_FLOAT(90, s.angolo[SPALLA]);  // spalla ferma anche con leva inclinata in Y
+  TEST_ASSERT_EQUAL_FLOAT(POSA_LAVORO[PINZA], s.angolo[PINZA]);  // il click non tocca più la pinza
 }
 
 void test_avvicina_arriva_senza_superare() {
@@ -69,7 +81,8 @@ int main() {
   RUN_TEST(test_leva_muove_base_in_proporzione);
   RUN_TEST(test_non_supera_i_limiti);
   RUN_TEST(test_pulsanti_opposti_si_annullano);
-  RUN_TEST(test_pinza_cambia_solo_alla_pressione);
+  RUN_TEST(test_pinza_si_muove_poco_alla_volta);
+  RUN_TEST(test_click_tenuto_sposta_la_leva_sul_polso);
   RUN_TEST(test_avvicina_arriva_senza_superare);
   return UNITY_END();
 }
