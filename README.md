@@ -11,7 +11,7 @@ Wireless control of a **Tinkerkit Braccio** robot arm with a **joystick shield**
 | Joystick reading (axes and buttons) | working |
 | WiFi link between the two boards | working |
 | Joint angles computed on the arm side | working (checked on serial output) |
-| Servo movement | **not tested yet** |
+| Servo movement | working (pick and place of a small object) |
 
 ## Hardware
 
@@ -104,14 +104,18 @@ pio device monitor -e braccio     # arm serial output
 pio test -e native                # control logic tests on the PC
 ```
 
-Keep the stick still at power-up: its centre is measured at that moment. The arm takes about 9 seconds to bring its network up.
+Keep the stick still at power-up: its centre is measured at that moment.
+
+Power the arm from the shield's 5 V supply **before** the board starts (or reset the board afterwards): the servos are ramped up gently only at start-up. The arm first goes to the Braccio start pose, then rises slowly to a working pose, upright with every joint at mid travel, and brings its network up. The whole sequence takes about 15 seconds. The shield also powers the Arduino, so the arm runs without USB.
+
+If the WiFi link drops, both boards recover on their own: the arm recreates its network and the joystick reconnects.
 
 ## Tuning
 
-In `include/controllo.h`: `VEL_LEVA` and `VEL_PULSANTI` (speeds in degrees per second) and `VERSO` (set `-1` to reverse a joint). The current values are estimates, to be adjusted on the real arm.
+In `include/controllo.h`: `VEL_LEVA` and `VEL_PULSANTI` (speeds in degrees per second) and `VERSO` (set `-1` to reverse a joint). `POSA_LAVORO` is the pose the arm moves to after start-up and `VEL_POSA` the speed it gets there.
 
 ## Uno WiFi Rev2 notes
 
 - **BOOTEND fuse.** PlatformIO does not write it for this board, while the Arduino IDE does. Without it the sketch hangs on the first interrupt. `platformio.ini` sets it on every upload with `upload_flags = -Ufuse8:w:0x02:m`.
 - **Serial at 9600 baud.** At 115200 the board's USB bridge corrupts data.
-- **Braccio library.** It declares support for `avr`, `samd` and `sam` only. It compiles for this board, but real use with the servos is still to be verified.
+- **Braccio library.** It declares support for `avr`, `samd` and `sam` only. It still compiles and works on this board, soft start included.

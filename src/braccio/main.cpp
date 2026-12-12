@@ -23,22 +23,6 @@ Pacchetto ultimo = {MAGIC, 0, 0, 0};
 unsigned long ultimoRicevuto = 0;
 bool maiRicevuto = true;
 
-void setup() {
-  Serial.begin(9600);
-  Serial.println("BOOT");
-
-  // Alimenta i servo gradualmente e li porta alla posa di avvio (circa 6 s).
-  Braccio.begin();
-
-  if (WiFi.status() == WL_NO_MODULE) Serial.println("ERRORE: modulo WiFi non risponde");
-  if (WiFi.beginAP(WIFI_SSID, WIFI_PASSWORD) != WL_AP_LISTENING) {
-    Serial.println("ERRORE: rete WiFi non creata");
-  }
-  udp.begin(PORTA_UDP);
-  Serial.print("Rete pronta: ");
-  Serial.println(WIFI_SSID);
-}
-
 // Angoli comandati su una riga riscritta sul posto, solo quando cambiano:
 // permette di provare il collegamento anche senza servo alimentati.
 void mostra(const int gradi[N_GIUNTI]) {
@@ -54,9 +38,72 @@ void mostra(const int gradi[N_GIUNTI]) {
   Serial.print(riga);
 }
 
+// Crea la rete WiFi del braccio e apre la porta UDP. Richiamabile più volte.
+void avviaRete() {
+  udp.stop();
+  if (WiFi.beginAP(WIFI_SSID, WIFI_PASSWORD) != WL_AP_LISTENING) {
+    Serial.println("\nERRORE: rete WiFi non creata");
+    return;
+  }
+  udp.begin(PORTA_UDP);
+  Serial.print("\nRete pronta: ");
+  Serial.println(WIFI_SSID);
+}
+
+// Il modulo WiFi può riavviarsi da solo (per esempio per un calo di tensione
+// quando i servo assorbono molta corrente) e in quel caso perde la rete.
+// Una volta al secondo controlla che sia ancora in onda e, se no, la ricrea.
+void sorvegliaRete() {
+  static unsigned long ultimoControllo = 0;
+  static uint8_t statoPrec = 255;
+  if (millis() - ultimoControllo < 1000) return;
+  ultimoControllo = millis();
+
+  uint8_t st = WiFi.status();
+  if (st != statoPrec) {  // traccia per la diagnosi
+    Serial.print("\nstato WiFi: ");
+    Serial.println(st);
+    statoPrec = st;
+  }
+  if (st != WL_AP_LISTENING && st != WL_AP_CONNECTED) {
+    Serial.println("rete WiFi caduta: la ricreo");
+    avviaRete();
+  }
+}
+
+// Manda ai servo gli angoli di `stato` e li mostra sulla seriale.
+void scriviServo() {
+  int gradi[N_GIUNTI];
+  for (uint8_t i = 0; i < N_GIUNTI; i++) {
+    gradi[i] = (int)(stato.angolo[i] + 0.5f);
+    SERVO[i]->write(gradi[i]);
+  }
+  mostra(gradi);
+}
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("BOOT");
+
+  // Alimenta i servo gradualmente e li porta alla posa di avvio (circa 6 s).
+  Braccio.begin();
+
+  // Dalla posa di avvio (giunti a fine corsa) alla posa di lavoro, piano.
+  while (avvicina(stato, POSA_LAVORO, VEL_POSA, PERIODO_CONTROLLO_MS / 1000.0f)) {
+    scriviServo();
+    delay(PERIODO_CONTROLLO_MS);
+  }
+  scriviServo();
+
+  if (WiFi.status() == WL_NO_MODULE) Serial.println("ERRORE: modulo WiFi non risponde");
+  avviaRete();
+}
+
 void loop() {
   static unsigned long ultimoTick = 0;
   static bool linkPrec = false;
+
+  sorvegliaRete();
 
   // Svuota la coda e tiene solo il pacchetto più recente.
   while (udp.parsePacket() > 0) {
@@ -71,6 +118,7 @@ void loop() {
   unsigned long ora = millis();
   if (ora - ultimoTick < PERIODO_CONTROLLO_MS) return;
   float dt = (ora - ultimoTick) / 1000.0f;
+  if (dt > 0.1f) dt = 0.1f;  // primo giro o loop rallentato: niente scatti
   ultimoTick = ora;
 
   // Sicurezza: senza pacchetti recenti il braccio resta fermo dov'è.
@@ -83,10 +131,5 @@ void loop() {
   } else {
     aggiorna(stato, 0, 0, 0, dt);
   }
-  int gradi[N_GIUNTI];
-  for (uint8_t i = 0; i < N_GIUNTI; i++) {
-    gradi[i] = (int)(stato.angolo[i] + 0.5f);
-    SERVO[i]->write(gradi[i]);
-  }
-  mostra(gradi);
+  scriviServo();
 }

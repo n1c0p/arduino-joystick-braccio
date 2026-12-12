@@ -25,9 +25,15 @@ const Limiti LIMITI[N_GIUNTI] = {
     {10, 73, 73},    // PINZA: 10 aperta, 73 chiusa
 };
 
+// Posa in cui il braccio si porta da solo dopo l'avvio: dritto in verticale,
+// ogni giunto a metà corsa così può muoversi in entrambi i versi.
+const float POSA_LAVORO[N_GIUNTI] = {90, 90, 90, 90, 90, 73};
+
 // --- Taratura: da regolare col braccio vero davanti ---
-const float VEL_LEVA = 60;      // gradi/s a leva a fondo corsa
-const float VEL_PULSANTI = 45;  // gradi/s tenendo premuto un pulsante
+// Più alto = più rapido ma meno preciso nelle prese.
+const float VEL_LEVA = 40;      // gradi/s a leva a fondo corsa
+const float VEL_PULSANTI = 40;  // gradi/s tenendo premuto un pulsante
+const float VEL_POSA = 20;      // gradi/s verso la posa di lavoro
 // Metti -1 per invertire il verso di un giunto.
 const float VERSO[N_GIUNTI] = {1, 1, 1, 1, 1, 1};
 
@@ -41,6 +47,26 @@ inline StatoBraccio statoIniziale() {
   for (uint8_t i = 0; i < N_GIUNTI; i++) s.angolo[i] = LIMITI[i].avvio;
   s.pulsantiPrec = 0;
   return s;
+}
+
+// Sposta ogni giunto verso `posa` di al più `vel * dt` gradi.
+// Restituisce true finché almeno un giunto non è arrivato.
+inline bool avvicina(StatoBraccio &s, const float posa[N_GIUNTI], float vel, float dt) {
+  bool inMoto = false;
+  float passo = vel * dt;
+  for (uint8_t i = 0; i < N_GIUNTI; i++) {
+    float diff = posa[i] - s.angolo[i];
+    if (diff > passo) {
+      s.angolo[i] += passo;
+      inMoto = true;
+    } else if (diff < -passo) {
+      s.angolo[i] -= passo;
+      inMoto = true;
+    } else {
+      s.angolo[i] = posa[i];  // ultimo passo: valore esatto, niente resti decimali
+    }
+  }
+  return inMoto;
 }
 
 // +1 se è premuto solo `piu`, -1 se solo `meno`, 0 altrimenti.

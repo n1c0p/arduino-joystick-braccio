@@ -49,6 +49,20 @@ void test_pinza_cambia_solo_alla_pressione() {
   TEST_ASSERT_EQUAL_FLOAT(LIMITI[PINZA].max, s.angolo[PINZA]);  // richiusa
 }
 
+void test_avvicina_arriva_senza_superare() {
+  StatoBraccio s = statoIniziale();
+  int passi = 0;
+  while (avvicina(s, POSA_LAVORO, 20, 0.02f)) {
+    TEST_ASSERT_TRUE(++passi < 10000);
+    for (uint8_t i = 0; i < N_GIUNTI; i++) {
+      TEST_ASSERT_TRUE(s.angolo[i] >= LIMITI[i].min && s.angolo[i] <= LIMITI[i].max);
+    }
+  }
+  for (uint8_t i = 0; i < N_GIUNTI; i++) TEST_ASSERT_EQUAL_FLOAT(POSA_LAVORO[i], s.angolo[i]);
+  // Il giunto più lontano (base, 90 gradi) a 20 gradi/s impiega 4,5 s = 225 passi.
+  TEST_ASSERT_INT_WITHIN(2, 225, passi);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_fermo_a_riposo);
@@ -56,5 +70,6 @@ int main() {
   RUN_TEST(test_non_supera_i_limiti);
   RUN_TEST(test_pulsanti_opposti_si_annullano);
   RUN_TEST(test_pinza_cambia_solo_alla_pressione);
+  RUN_TEST(test_avvicina_arriva_senza_superare);
   return UNITY_END();
 }

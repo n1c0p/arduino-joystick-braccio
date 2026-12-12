@@ -11,7 +11,7 @@ Controllo senza fili di un braccio robotico **Tinkerkit Braccio** con una **joys
 | Lettura joystick (assi e pulsanti) | funziona |
 | Collegamento WiFi tra le due schede | funziona |
 | Angoli dei giunti calcolati dal braccio | funziona (verificato su seriale) |
-| Movimento dei servo | **non ancora provato** |
+| Movimento dei servo | funziona (presa e spostamento di un piccolo oggetto) |
 
 ## Hardware
 
@@ -102,14 +102,18 @@ pio device monitor -e braccio     # seriale del braccio
 pio test -e native                # test della logica sul PC
 ```
 
-All'accensione la leva del joystick deve essere ferma: il centro viene misurato in quel momento. Il braccio impiega circa 9 secondi a creare la rete.
+All'accensione la leva del joystick deve essere ferma: il centro viene misurato in quel momento.
+
+Dai corrente al braccio dall'alimentatore 5 V della shield **prima** che la scheda parta (oppure riavvia la scheda dopo): i servo vengono alimentati gradualmente solo all'avvio. Il braccio va prima nella posa di avvio della libreria Braccio, poi sale piano in una posa di lavoro, dritto in verticale con ogni giunto a metà corsa, e crea la rete. L'intera sequenza dura circa 15 secondi. La shield alimenta anche Arduino, quindi il braccio funziona senza USB.
+
+Se il collegamento WiFi cade, le due schede si riprendono da sole: il braccio ricrea la rete e il joystick si ricollega.
 
 ## Taratura
 
-In `include/controllo.h`: `VEL_LEVA` e `VEL_PULSANTI` (velocità in gradi al secondo) e `VERSO` (metti `-1` per invertire un giunto). I valori attuali sono stime, da regolare col braccio vero.
+In `include/controllo.h`: `VEL_LEVA` e `VEL_PULSANTI` (velocità in gradi al secondo) e `VERSO` (metti `-1` per invertire un giunto). `POSA_LAVORO` è la posa in cui il braccio si porta dopo l'avvio e `VEL_POSA` la velocità con cui ci arriva.
 
 ## Note sulla Uno WiFi Rev2
 
 - **Fuse BOOTEND.** PlatformIO non lo scrive per questa scheda, Arduino IDE sì. Senza, lo sketch si blocca al primo interrupt. `platformio.ini` lo imposta a ogni upload con `upload_flags = -Ufuse8:w:0x02:m`.
 - **Seriale a 9600 baud.** A 115200 il ponte USB della scheda corrompe i dati.
-- **Libreria Braccio.** Dichiara supporto solo per `avr`, `samd`, `sam`. Su questa scheda compila, ma l'uso reale coi servo resta da verificare.
+- **Libreria Braccio.** Dichiara supporto solo per `avr`, `samd`, `sam`. Su questa scheda compila e funziona comunque, accensione graduale compresa.

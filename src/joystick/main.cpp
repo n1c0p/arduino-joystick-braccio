@@ -65,12 +65,21 @@ int leggiAsse(uint8_t pin, int centro) {
 // Riprova a collegarsi alla rete del braccio finché non c'è.
 bool linkAttivo() {
   static unsigned long ultimoTentativo = -PERIODO_RICONNESSIONE_MS;
-  if (WiFi.status() == WL_CONNECTED) return true;
+  static bool eraCollegato = false;
+  bool collegato = WiFi.status() == WL_CONNECTED;
+  // A ogni nuova connessione riapre la porta UDP: quella di prima non è più
+  // valida se il modulo WiFi (nostro o del braccio) si è riavviato.
+  if (collegato && !eraCollegato) {
+    udp.stop();
+    udp.begin(PORTA_UDP);
+  }
+  eraCollegato = collegato;
+  if (collegato) return true;
   if (millis() - ultimoTentativo >= PERIODO_RICONNESSIONE_MS) {
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     ultimoTentativo = millis();
   }
-  return WiFi.status() == WL_CONNECTED;
+  return false;
 }
 
 void mostra(int x, int y, uint8_t pulsanti, bool link) {
